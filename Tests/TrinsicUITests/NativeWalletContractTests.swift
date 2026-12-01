@@ -10,7 +10,8 @@ final class NativeWalletContractTests: XCTestCase {
             let expected = fixture.expected
             XCTAssertEqual(request.exchangeId, expected.exchangeId, fixture.name)
             XCTAssertEqual(request.type, "credentialRequest", fixture.name)
-            XCTAssertEqual(request.platform, "apple-wallet", fixture.name)
+            XCTAssertEqual(request.requestObjectFormat, .passKit, fixture.name)
+            XCTAssertEqual(request.providerId, "apple-wallet", fixture.name)
             XCTAssertEqual(request.exchangeMechanism, "NativeApp", fixture.name)
             XCTAssertEqual(request.requestObject.merchantId, expected.merchantId, fixture.name)
             XCTAssertEqual(request.requestObject.teamId, expected.teamId, fixture.name)

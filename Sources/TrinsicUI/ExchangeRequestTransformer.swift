@@ -58,9 +58,6 @@ public class ExchangeRequestTransformer {
             throw ExchangeRequestTransformerError.unsupportedExchangeType(
                 request.type == "credentialRequest" ? request.exchangeMechanism : request.type)
         }
-        guard request.platform == "apple-wallet" else {
-            throw ExchangeRequestTransformerError.unsupportedPlatform(request.platform)
-        }
         var result: [any PKIdentityDocumentDescriptor] = []
         for document in request.requestObject.documents {
             guard let type = NativeWalletDocumentType(rawValue: document.appleDocumentType) else {

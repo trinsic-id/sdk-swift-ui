@@ -12,7 +12,8 @@ in the required `v1` envelope; `NativeWalletDescriptorTests` does the same and c
 the resulting PassKit request on iOS 26+.
 JSON escaping and property order are intentionally not part of the contract.
 
-The stored exchange requests use `type: "credentialRequest"`. Coordinate these
+The stored exchange requests use `type: "credentialRequest"`, `providerId: "apple-wallet"`,
+and `requestObjectFormat: "PassKit"`. Coordinate these
 fixture changes with Connect's matching copy and backend serializer.
 
 Cases cover standalone mDL, standalone PhotoID, and ordered PhotoID/mDL

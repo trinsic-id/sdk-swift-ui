@@ -12,18 +12,34 @@ public struct CredentialExchangeResult {
 }
 
 public struct ExchangeRequest: Codable {
+    public enum RequestObjectFormat: String, Codable {
+        case passKit = "PassKit"
+    }
+
     public var exchangeId: String
     public var type: String
-    public var platform: String
+    public var providerId: String
     public var exchangeMechanism: String
+    public var requestObjectFormat: RequestObjectFormat
     public var requestObject: String
+}
+
+private extension KeyedDecodingContainer {
+    // Synthesized decoding uses this overload so a missing format gets the same error as an unknown value.
+    func decode(_ type: ExchangeRequest.RequestObjectFormat.Type, forKey key: Key) throws -> ExchangeRequest.RequestObjectFormat {
+        guard let format = try? decodeIfPresent(type, forKey: key) else {
+            throw ExchangeRequestTransformerError.unsupportedRequestObjectFormat
+        }
+        return format
+    }
 }
 
 public struct ParsedExchangeRequest {
     public var exchangeId: String
     public var type: String
-    public var platform: String
+    public var providerId: String
     public var exchangeMechanism: String
+    public var requestObjectFormat: ExchangeRequest.RequestObjectFormat
     public var requestObject: ExchangeRequestBody
 }
 
@@ -208,7 +224,7 @@ public struct ExchangeRequestAttribute: Codable {
 public enum ExchangeRequestTransformerError: Error, LocalizedError {
     case unsupportedChallengeVersion
     case unsupportedExchangeType(String)
-    case unsupportedPlatform(String)
+    case unsupportedRequestObjectFormat
     case unsupportedDocumentType(String)
     case noSupportedDocuments
     case unsupportedAttribute(String)
@@ -223,7 +239,7 @@ public enum ExchangeRequestTransformerError: Error, LocalizedError {
         switch self {
         case .unsupportedChallengeVersion: return "No native Wallet challenge version is supported by this SDK."
         case .unsupportedExchangeType(let type): return "Unsupported exchange type: \(type)"
-        case .unsupportedPlatform(let platform): return "Unsupported Wallet platform: \(platform)"
+        case .unsupportedRequestObjectFormat: return "This request format is unsupported."
         case .unsupportedDocumentType(let type): return "Unsupported document type for this operation: \(type)"
         case .noSupportedDocuments: return "No complete requested document is supported by this SDK and iOS version."
         case .unsupportedAttribute(let attribute): return "Unsupported identity attribute: \(attribute)"

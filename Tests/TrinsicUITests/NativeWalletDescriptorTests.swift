@@ -76,6 +76,13 @@ final class NativeWalletDescriptorTests: XCTestCase {
         }
     }
 
+    func testPassKitRequestAcceptsAnotherProviderId() throws {
+        let challenge = try walletChallenge(envelopeChanges: ["providerId": "another-provider"])
+        let request = try NativeWalletRequestParser.parse(challenge)
+        XCTAssertEqual(request.providerId, "another-provider")
+        XCTAssertTrue(try request.toDocumentDescriptors().first is PKIdentityDriversLicenseDescriptor)
+    }
+
     func testDescriptorTransformerRejectsOtherTypesInParsedRequests() throws {
         var request = try NativeWalletRequestParser.parse(walletChallenge())
         XCTAssertFalse(try request.toDocumentDescriptors().isEmpty)
