@@ -112,9 +112,6 @@ internal enum NativeWalletRequestParser {
         guard outer.type == "credentialRequest" else {
             throw ExchangeRequestTransformerError.unsupportedExchangeType(outer.type)
         }
-        guard outer.platform == "apple-wallet" else {
-            throw ExchangeRequestTransformerError.unsupportedPlatform(outer.platform)
-        }
         guard outer.exchangeMechanism == "NativeApp" else {
             throw ExchangeRequestTransformerError.unsupportedExchangeType(outer.exchangeMechanism)
         }
@@ -125,8 +122,8 @@ internal enum NativeWalletRequestParser {
             throw ExchangeRequestTransformerError.invalidRequestData
         }
         _ = try NativeWalletBase64.decode(body.nonce)
-        return ParsedExchangeRequest(exchangeId: outer.exchangeId, type: outer.type, platform: outer.platform,
-            exchangeMechanism: outer.exchangeMechanism, requestObject: body)
+        return ParsedExchangeRequest(exchangeId: outer.exchangeId, type: outer.type, providerId: outer.providerId,
+            exchangeMechanism: outer.exchangeMechanism, requestObjectFormat: outer.requestObjectFormat, requestObject: body)
     }
 }
 

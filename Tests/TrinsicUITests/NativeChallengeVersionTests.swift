@@ -82,6 +82,36 @@ final class NativeChallengeVersionTests: XCTestCase {
         }
     }
 
+    func testOnlyExactPassKitFormatIsAcceptedFromV1() throws {
+        let valid = try envelope(walletChallenge(versioned: false))
+        var selected = valid
+        selected["requestObject"] = "invalid JSON"
+        let unsupported: [Any?] = [nil, NSNull(), "", "PASSKIT", "passkit", " PassKit ", "other", 1, ["PassKit", "other"]]
+        for format in unsupported {
+            selected["requestObjectFormat"] = format
+            var hybrid = valid
+            hybrid["v2"] = valid
+            hybrid["v1"] = selected
+            XCTAssertThrowsError(try NativeWalletRequestParser.parse(challenge(hybrid))) { error in
+                guard case ExchangeRequestTransformerError.unsupportedRequestObjectFormat = error else {
+                    return XCTFail("Unexpected error: \(error)")
+                }
+                XCTAssertEqual(error.localizedDescription, "This request format is unsupported.")
+            }
+        }
+    }
+
+    func testPlatformCannotSupplyTheV1ProviderId() throws {
+        var selected = try envelope(walletChallenge(versioned: false))
+        selected["platform"] = selected.removeValue(forKey: "providerId")
+        XCTAssertThrowsError(try NativeWalletRequestParser.parse(challenge(["v1": selected]))) { error in
+            guard case DecodingError.keyNotFound(let key, _) = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+            XCTAssertEqual(key.stringValue, "providerId")
+        }
+    }
+
     func testMalformedSelectedVersionNeverFallsBackToLegacy() throws {
         let legacy = try envelope(walletChallenge(versioned: false))
         let invalid: [Any] = [NSNull(), false, 1, "not-a-request", [], [:]]
@@ -92,7 +122,7 @@ final class NativeChallengeVersionTests: XCTestCase {
                 XCTAssertTrue(error is DecodingError, "Unexpected error: \(error)")
             }
         }
-        for key in ["exchangeId", "type", "platform", "exchangeMechanism", "requestObject"] {
+        for key in ["exchangeId", "type", "providerId", "exchangeMechanism", "requestObject"] {
             var selected = legacy
             selected.removeValue(forKey: key)
             var hybrid = legacy
@@ -103,7 +133,7 @@ final class NativeChallengeVersionTests: XCTestCase {
 
     func testSelectedVersionUsesExistingEnvelopeAndBodyValidation() throws {
         let legacy = try envelope(walletChallenge(versioned: false))
-        let invalidEnvelopes = [["type": "other"], ["platform": "google-wallet"],
+        let invalidEnvelopes = [["type": "other"],
             ["exchangeMechanism": "DigitalCredentialsApi"], ["exchangeId": " "], ["requestObject": "not-json"]]
         for changes in invalidEnvelopes {
             let v1 = try walletChallenge(envelopeChanges: changes, versioned: false)

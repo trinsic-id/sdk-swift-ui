@@ -35,7 +35,7 @@ final class NativeWalletRequestTests: XCTestCase {
     }
 
     func testEnvelopeAndBindingValidation() throws {
-        for changes in [["type": "other"], ["platform": "google-wallet"], ["exchangeMechanism": "DigitalCredentialsApi"], ["exchangeId": " "]] {
+        for changes in [["type": "other"], ["exchangeMechanism": "DigitalCredentialsApi"], ["exchangeId": " "]] {
             XCTAssertThrowsError(try NativeWalletRequestParser.parse(walletChallenge(envelopeChanges: changes)))
         }
         for changes in [["nonce": ""], ["nonce": "bad!"], ["merchantId": ""], ["teamId": "\n"]] {
@@ -171,8 +171,9 @@ func walletChallenge(documents: [[String: Any]]? = nil, bodyChanges: [String: An
     if let documents { body["documentRequests"] = documents }
     else { body.merge(walletDocument("DriversLicense")) { _, value in value } }
     body.merge(bodyChanges) { _, value in value }
-    var envelope = ["type": "credentialRequest", "platform": "apple-wallet", "exchangeMechanism": "NativeApp",
-        "exchangeId": "test-exchange", "requestObject": String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)]
+    var envelope = ["exchangeId": "test-exchange", "type": "credentialRequest", "providerId": "apple-wallet",
+        "exchangeMechanism": "NativeApp", "requestObjectFormat": "PassKit",
+        "requestObject": String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)]
     envelope.merge(envelopeChanges) { _, value in value }
     let challenge: [String: Any] = versioned ? ["v1": envelope] : envelope
     return try JSONSerialization.data(withJSONObject: challenge).base64EncodedString()
