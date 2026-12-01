@@ -25,7 +25,7 @@ public class TrinsicCredentials {
 
     /// Accepts the challenge exactly as supplied by the backend, including document alternatives.
     /// Throws `documentRequestUnavailable` without presenting Wallet if preflight rejects every candidate.
-    public func performCredentialExchange(_ requestObjectBase64Url: String) async throws -> CredentialExchangeResult {
+    public func performNativeChallenge(_ requestObjectBase64Url: String) async throws -> CredentialExchangeResult {
         try Task.checkCancellation()
         let exchange = try NativeWalletRequestParser.parse(requestObjectBase64Url)
         let descriptors = try supportedDescriptors(exchange)

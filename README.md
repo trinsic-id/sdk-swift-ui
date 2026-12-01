@@ -24,21 +24,21 @@ You _must_ specify a `redirectUrl` when creating either kind of Session, and tha
 
 For [Direct Provider Sessions](https://docs.trinsic.id/docs/direct-provider-session), the browser API handles `nextStep.method: LaunchBrowser` with `resultCollection.method: CaptureRedirect`. For `PerformNativeChallenge` steps with `SubmitNativeChallengeResponse` result collection, use the native credential API below.
 
-For native Apple Wallet, build with Xcode 26+. `TrinsicCredentials` supports driver's licenses/state IDs on iOS 17+, national IDs on iOS 18+, and Photo ID on iOS 26+, subject to Wallet availability and app entitlements. Create a Direct Provider Session on your backend with the `NativeChallenge` capability. When `nextStep.method` is `PerformNativeChallenge`, pass its base64url `nextStep.content` unchanged to `canRequestDocument` and `performCredentialExchange`; submit the returned `exchangeId` and `token` unchanged to your backend.
+For native Apple Wallet, build with Xcode 26+. `TrinsicCredentials` supports driver's licenses/state IDs on iOS 17+, national IDs on iOS 18+, and Photo ID on iOS 26+, subject to Wallet availability and app entitlements. Create a Direct Provider Session on your backend with the `NativeChallenge` capability. When `nextStep.method` is `PerformNativeChallenge`, pass its base64url `nextStep.content` unchanged to `canRequestDocument` and `performNativeChallenge`; submit the returned `exchangeId` and `token` unchanged to your backend.
 
 The native credential APIs are part of the `TrinsicUI` module: use `import TrinsicUI`.
 
 ```swift
 let credentials = TrinsicCredentials()
 if try await credentials.canRequestDocument(challenge) {
-    let result: CredentialExchangeResult = try await credentials.performCredentialExchange(challenge)
+    let result: CredentialExchangeResult = try await credentials.performNativeChallenge(challenge)
     // Send result.exchangeId and result.token unchanged to your backend.
 }
 ```
 
-A false availability result must stop presentation: Apple may terminate the app for an unentitled request. `performCredentialExchange` also checks availability internally and throws `CredentialExchangeError.documentRequestUnavailable` if no candidate passes, including when called without a prior availability check. This applies to every document type and does not imply a hardware limitation: missing entitlements or an unavailable credential can also cause rejection. A true result does not validate merchant configuration or guarantee verification success.
+A false availability result must stop presentation: Apple may terminate the app for an unentitled request. `performNativeChallenge` also checks availability internally and throws `CredentialExchangeError.documentRequestUnavailable` if no candidate passes, including when called without a prior availability check. This applies to every document type and does not imply a hardware limitation: missing entitlements or an unavailable credential can also cause rejection. A true result does not validate merchant configuration or guarantee verification success.
 
-For multiple alternatives on iOS 26+, the SDK checks a combined `PKIdentityAnyOfDescriptor` first, preserving Wallet's document choice when it succeeds. If Apple rejects the combined descriptor, it checks each complete alternative in backend order and selects the first one Apple approves. For example, an app permitted to request a driver's license may still satisfy a Photo ID-or-license challenge even when it lacks Photo ID permission. On older iOS versions, supported alternatives are checked individually. Both public APIs share this selection logic; `performCredentialExchange` always checks again. The SDK preserves every field and storage intent in the selected alternative, along with the merchant and nonce, and never presents a denied descriptor.
+For multiple alternatives on iOS 26+, the SDK checks a combined `PKIdentityAnyOfDescriptor` first, preserving Wallet's document choice when it succeeds. If Apple rejects the combined descriptor, it checks each complete alternative in backend order and selects the first one Apple approves. For example, an app permitted to request a driver's license may still satisfy a Photo ID-or-license challenge even when it lacks Photo ID permission. On older iOS versions, supported alternatives are checked individually. Both public APIs share this selection logic; `performNativeChallenge` always checks again. The SDK preserves every field and storage intent in the selected alternative, along with the merchant and nonce, and never presents a denied descriptor.
 
 `userHasDriversLicense` is a driver's-license/state-ID-only availability probe, independent of a challenge.
 
@@ -52,7 +52,7 @@ Use `diagnosticHandler` for structured events on the main actor:
 | --- | --- | --- |
 | `requestParsed` | `info` | `request`: version, exchange/merchant/team IDs, nonce byte count, and document alternatives with regions, attributes, storage intents and age thresholds. Emitted after parsing, before descriptor validation. |
 | `availabilityChecked` | `info` | `documentType` (`AnyOf` for a composite) and `isAvailable`: Apple's result for that exact descriptor. A false result does not identify its underlying cause. |
-| `documentSelected` | `info` | `documentType`: the descriptor selected for presentation by `performCredentialExchange`. This is not evidence that consent or verification succeeded. |
+| `documentSelected` | `info` | `documentType`: the descriptor selected for presentation by `performNativeChallenge`. This is not evidence that consent or verification succeeded. |
 | `selectingSingleDocument` | `warning` | Individual alternative checks are starting, either on an older OS or after composite rejection. |
 
 Diagnostics also include unsupported-document/attribute warnings and `noSupportedDocuments` errors. Request summaries are delivered only to the explicit callback; the SDK never logs raw challenge JSON, nonce values, credentials, response tokens or unknown JSON properties. Keep application/session context and signing-profile diagnostics in your app.
