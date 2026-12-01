@@ -79,7 +79,7 @@ final class NativeWalletAvailabilityTests: XCTestCase {
         let available = try await client.canRequestDocument(challenge)
         XCTAssertFalse(available)
         do {
-            _ = try await client.performCredentialExchange(challenge)
+            _ = try await client.performNativeChallenge(challenge)
             XCTFail("No alternative was approved")
         } catch CredentialExchangeError.documentRequestUnavailable { }
         catch { XCTFail("Unexpected error: \(error)") }
@@ -98,7 +98,7 @@ final class NativeWalletAvailabilityTests: XCTestCase {
         XCTAssertTrue(available)
         spy.availability = { _ in false }
         do {
-            _ = try await client.performCredentialExchange(challenge)
+            _ = try await client.performNativeChallenge(challenge)
             XCTFail("An earlier probe must not authorize a newly denied request")
         } catch CredentialExchangeError.documentRequestUnavailable { }
         catch { XCTFail("Unexpected error: \(error)") }
@@ -115,7 +115,7 @@ final class NativeWalletAvailabilityTests: XCTestCase {
                 let challenge = try alternatives()
                 let task = Task {
                     if probeOnly { _ = try await client.canRequestDocument(challenge) }
-                    else { _ = try await client.performCredentialExchange(challenge) }
+                    else { _ = try await client.performNativeChallenge(challenge) }
                 }
                 spy.availability = { descriptor in
                     if spy.checked.count == cancelAt { task.cancel() }
@@ -138,7 +138,7 @@ final class NativeWalletAvailabilityTests: XCTestCase {
                 if $0.code == event { cancel() }
             }
             let challenge = try walletChallenge()
-            let task = Task { try await client.performCredentialExchange(challenge) }
+            let task = Task { try await client.performNativeChallenge(challenge) }
             cancel = { task.cancel() }
             do { _ = try await task.value; XCTFail("Expected cancellation from \(event)") }
             catch is CancellationError { }
@@ -157,7 +157,7 @@ final class NativeWalletAvailabilityTests: XCTestCase {
 
     private func expectWalletCancellation(_ client: TrinsicCredentials, _ challenge: String,
                                           file: StaticString = #filePath, line: UInt = #line) async {
-        do { _ = try await client.performCredentialExchange(challenge); XCTFail("Spy cancels without accessing an ID", file: file, line: line) }
+        do { _ = try await client.performNativeChallenge(challenge); XCTFail("Spy cancels without accessing an ID", file: file, line: line) }
         catch CredentialExchangeError.documentRequestFailed(let error) {
             XCTAssertEqual((error as NSError).domain, PKIdentityErrorDomain, file: file, line: line)
             XCTAssertEqual((error as NSError).code, PKIdentityError.Code.cancelled.rawValue, file: file, line: line)

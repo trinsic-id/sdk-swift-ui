@@ -47,7 +47,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
                     if availabilityOnly {
                         _ = try await client.canRequestDocument(fixture.challenge)
                     } else {
-                        _ = try await client.performCredentialExchange(fixture.challenge)
+                        _ = try await client.performNativeChallenge(fixture.challenge)
                     }
                     XCTFail("Expected invalid challenge to fail: \(fixture.name)")
                 } catch { }
@@ -65,7 +65,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
                 let client = TrinsicCredentials(controller: spy)
                 do {
                     if availabilityOnly { _ = try await client.canRequestDocument(challenge) }
-                    else { _ = try await client.performCredentialExchange(challenge) }
+                    else { _ = try await client.performNativeChallenge(challenge) }
                     XCTFail("Expected invalid type to fail")
                 } catch ExchangeRequestTransformerError.unsupportedExchangeType(let rejected) {
                     XCTAssertEqual(rejected, type)
@@ -206,7 +206,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
             let client = TrinsicCredentials(controller: spy) { if $0.level != .info { diagnostics.append($0) } }
             client.capabilities = .init(version: .init(majorVersion: 17, minorVersion: 0, patchVersion: 0))
             do {
-                _ = try await client.performCredentialExchange(walletChallenge(documents: documents))
+                _ = try await client.performNativeChallenge(walletChallenge(documents: documents))
                 XCTFail("No supported document must fail")
             } catch ExchangeRequestTransformerError.noSupportedDocuments { }
             catch { XCTFail("Unexpected error: \(error)") }
@@ -231,7 +231,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
             let spy = NativeWalletControllerSpy()
             let client = TrinsicCredentials(controller: spy)
             do {
-                _ = try await client.performCredentialExchange(walletChallenge(documents: [
+                _ = try await client.performNativeChallenge(walletChallenge(documents: [
                     walletDocument("DriversLicense", attributes: attributes), walletDocument("DriversLicense")]))
                 XCTFail("Malformed known request must fail")
             } catch is ExchangeRequestTransformerError { }
@@ -319,7 +319,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
                     bodyChanges: documents == nil ? ["requestedAttributes": attributes] : [:])
                 do {
                     if availabilityOnly { _ = try await client.canRequestDocument(request) }
-                    else { _ = try await client.performCredentialExchange(request) }
+                    else { _ = try await client.performNativeChallenge(request) }
                     XCTFail("An incomplete document must never reach Wallet")
                 } catch ExchangeRequestTransformerError.noSupportedDocuments { }
                 catch { XCTFail("Unexpected error: \(error)") }
@@ -354,7 +354,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
                     walletDocument("DriversLicense")
                 ])
                 do {
-                    _ = try await client.performCredentialExchange(request)
+                    _ = try await client.performNativeChallenge(request)
                     XCTFail("An unsupported field must not hide an invalid known field")
                 } catch ExchangeRequestTransformerError.invalidAttribute { }
                 catch { XCTFail("Unexpected error: \(error)") }
@@ -462,7 +462,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
                 if legacy { client.capabilities = .init(version: .init(majorVersion: 17, minorVersion: 0, patchVersion: 0)) }
                 // Call perform directly: callers must not need their own preflight to avoid a fatal OS assertion.
                 do {
-                    _ = try await client.performCredentialExchange(request)
+                    _ = try await client.performNativeChallenge(request)
                     XCTFail("A denied preflight must fail before requestDocument")
                 } catch CredentialExchangeError.documentRequestUnavailable { }
                 catch { XCTFail("Unexpected error: \(error)") }
@@ -478,7 +478,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
         let request = try walletChallenge()
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            return try await client.performCredentialExchange(request)
+            return try await client.performNativeChallenge(request)
         }
         do { _ = try await task.value; XCTFail("Expected cancellation") }
         catch is CancellationError { }
@@ -495,7 +495,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
         let available = try await client.canRequestDocument(request)
         XCTAssertTrue(available)
         do {
-            _ = try await client.performCredentialExchange(request)
+            _ = try await client.performNativeChallenge(request)
             XCTFail("An earlier successful probe must not bypass the current denial")
         } catch CredentialExchangeError.documentRequestUnavailable { }
         catch { XCTFail("Unexpected error: \(error)") }
@@ -507,7 +507,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
         let spy = NativeWalletControllerSpy()
         let client = TrinsicCredentials(controller: spy)
         let request = try walletChallenge()
-        let task = Task { try await client.performCredentialExchange(request) }
+        let task = Task { try await client.performNativeChallenge(request) }
         spy.availability = { _ in task.cancel(); return false }
         do {
             _ = try await task.value
@@ -528,7 +528,7 @@ final class NativeWalletDescriptorTests: XCTestCase {
     }
 
     private func assertWalletCancellation(_ client: TrinsicCredentials, _ request: String) async {
-        do { _ = try await client.performCredentialExchange(request); XCTFail("Spy cancels rather than accessing a real ID") }
+        do { _ = try await client.performNativeChallenge(request); XCTFail("Spy cancels rather than accessing a real ID") }
         catch CredentialExchangeError.documentRequestFailed(let underlying) {
             XCTAssertEqual((underlying as NSError).domain, PKIdentityErrorDomain)
             XCTAssertEqual((underlying as NSError).code, PKIdentityError.Code.cancelled.rawValue)
